@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+title: "Antibody Repertoire Pipeline"
+message: "Please cite this repository as:"
+authors:
+  - family-names: "Bentes"
+    given-names: "João"
+abstract: "Antibody repertoire pipeline from public AIRR-seq: VDJ, clonotypes, hypermutation and lineages to a prioritised candidate list. Design stage."
+repository-code: "https://github.com/JB5000/antibody-repertoire-pipeline"
+license: "MIT"
+url: "https://github.com/JB5000/antibody-repertoire-pipeline"
