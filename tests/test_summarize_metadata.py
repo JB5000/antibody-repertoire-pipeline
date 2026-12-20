@@ -18,23 +18,21 @@ class SummarizeMetadataTests(unittest.TestCase):
             path.write_text(
                 HEADER
                 + "S1\tP1\tSA1\tR1\n"
-                + "S1\tP1\tSA1\tR2\n"
-                + "S1\tP2\tSA2\tR3\n",
+                + "S1\tP1\tSA2\tR2\n"
+                + "S1\tP2\tSA3\tR3\n",
                 encoding="utf-8",
             )
             self.assertEqual(
                 summarize(path),
-                {"rows": 3, "subjects": 2, "samples": 2, "runs": 3},
+                {"rows": 3, "subjects": 2, "samples": 3, "runs": 3},
             )
 
-    def test_empty_table_counts_zero(self) -> None:
+    def test_empty_table_is_refused_by_the_guard(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "meta.tsv"
             path.write_text(HEADER, encoding="utf-8")
-            self.assertEqual(
-                summarize(path),
-                {"rows": 0, "subjects": 0, "samples": 0, "runs": 0},
-            )
+            with self.assertRaises(ValueError):
+                summarize(path)
 
 
 if __name__ == "__main__":
