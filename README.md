@@ -16,6 +16,12 @@ Design documents prepared so far: `docs/DATASET_CANDIDATES.md`,
 `scripts/` (`check_metadata.py`, `summarize_metadata.py`). No data
 has been downloaded and no pipeline has run yet.
 
+Scripts prepared so far (all tested, none run on real data yet):
+`scripts/check_metadata.py`, `scripts/summarize_metadata.py`,
+`scripts/check_candidate_list.py`, `scripts/summarize_candidates.py`,
+`scripts/check_rearrangements.py`, `scripts/summarize_rearrangements.py`
+and `scripts/freeze_block.py`.
+
 ## Question
 
 From a small public AIRR-seq repertoire, can VDJ assignment,
