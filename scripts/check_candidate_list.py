@@ -27,6 +27,8 @@ REQUIRED = [
 
 
 def check(path: Path) -> list[str]:
+    if not path.is_file():
+        return [f"input file not found: {path}"]
     problems: list[str] = []
     with path.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle, delimiter="\t")
