@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -32,6 +33,32 @@ class SummarizeCandidatesTests(unittest.TestCase):
             path.write_text(HEADER + "FAM1\t12\t0.05\tdepth 3\tA\t\t0.13\n", encoding="utf-8")
             with self.assertRaises(ValueError):
                 summarize(path)
+
+
+class SummarizeCandidatesCliTests(unittest.TestCase):
+    def _run_cli(self, body: str) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "candidates.tsv"
+            path.write_text(HEADER + body, encoding="utf-8")
+            return subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "summarize_candidates.py"), str(path)],
+                capture_output=True,
+                text=True,
+            )
+
+    def test_cli_prints_summary_lines(self) -> None:
+        result = self._run_cli("FAM1\t12\t0.05\tdepth 3\tA\tsmall family\t0.13\n")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(
+            result.stdout.splitlines(),
+            ["candidates: 1", "total_size: 12", "unassigned_share: 0.13"],
+        )
+
+    def test_cli_invalid_table_fails(self) -> None:
+        result = self._run_cli("FAM1\t12\t0.05\tdepth 3\tA\t\t0.13\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(result.stdout.startswith("FAIL:"))
+
 
 
 if __name__ == "__main__":
