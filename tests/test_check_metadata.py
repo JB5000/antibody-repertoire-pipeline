@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -48,6 +49,30 @@ class CheckMetadataTests(unittest.TestCase):
             dup = write(tmp, "meta2.tsv", CORE + "S1\tP1\tSA1\tR1\nS1\tP1\tSA1\tR2\n")
             problems, _ = check(dup, strict=False)
             self.assertTrue(any("duplicate sample_id" in p for p in problems))
+
+
+class CheckMetadataCliTests(unittest.TestCase):
+    def _run_cli(self, text: str, strict: bool = False) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, "meta.tsv", text)
+            argv = [sys.executable, str(ROOT / "scripts" / "check_metadata.py"), str(path)]
+            if strict:
+                argv.append("--strict")
+            return subprocess.run(argv, capture_output=True, text=True)
+
+    def test_cli_core_only_warns_but_passes(self) -> None:
+        result = self._run_cli(CORE + "S1\tP1\tSA1\tR1\n")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        lines = result.stdout.splitlines()
+        self.assertEqual(sum(1 for line in lines if line.startswith("WARN:")), 4)
+        self.assertEqual(lines[-1], "OK: metadata carries the required MiAIRR core identifiers.")
+
+    def test_cli_strict_turns_warnings_into_failures(self) -> None:
+        result = self._run_cli(CORE + "S1\tP1\tSA1\tR1\n", strict=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(result.stdout.startswith("FAIL:"))
+        self.assertNotIn("OK:", result.stdout)
+
 
 
 if __name__ == "__main__":
