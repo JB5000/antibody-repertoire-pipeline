@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -35,6 +36,28 @@ class CheckCandidateListTests(unittest.TestCase):
             path = write(tmp, GOOD + "FAM2\t3\t0.02\tdepth 1\tcriteria A\tlow depth\t0.20\n")
             problems = check(path)
             self.assertTrue(any("unassigned_share differs" in p for p in problems))
+
+
+class CheckCandidateListCliTests(unittest.TestCase):
+    def _run_cli(self, body: str) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, body)
+            return subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "check_candidate_list.py"), str(path)],
+                capture_output=True, text=True,
+            )
+
+    def test_cli_success_exact_message(self) -> None:
+        result = self._run_cli(GOOD)
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(result.stdout.strip(), "OK: candidate list satisfies the prioritisation fields.")
+
+    def test_cli_bad_size_and_empty_uncertainty_fail(self) -> None:
+        result = self._run_cli("FAM1\t0\t0.05\tdepth 3\tcriteria A\t\t0.13\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("size must be >= 1", result.stdout)
+        self.assertIn("empty uncertainty", result.stdout)
+
 
 
 if __name__ == "__main__":
