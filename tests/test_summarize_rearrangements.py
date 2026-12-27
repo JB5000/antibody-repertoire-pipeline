@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -40,6 +41,37 @@ class SummarizeRearrangementsTests(unittest.TestCase):
             )
             with self.assertRaises(ValueError):
                 summarize(path)
+
+
+class SummarizeRearrangementsCliTests(unittest.TestCase):
+    def _run_cli(self, body: str) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, body)
+            return subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "summarize_rearrangements.py"), str(path)],
+                capture_output=True,
+                text=True,
+            )
+
+    def test_cli_prints_totals_and_loci(self) -> None:
+        result = self._run_cli(
+            "s1\tACGT\ttrue\tIGH\tIGHV1\tIGHJ4\tTGTGCG\n"
+            "s2\tACGT\ttrue\tIGK\tIGKV1\tIGKJ2\tTGTGCG\n"
+            "s3\tACGT\tfalse\t\t\t\tTGTGCG\n"
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        lines = result.stdout.splitlines()
+        self.assertEqual(lines[:3], ["total: 3", "productive: 2", "unproductive: 1"])
+        self.assertEqual(set(lines[3:]), {"locus IGH: 1", "locus IGK: 1"})
+
+    def test_cli_duplicate_id_fails(self) -> None:
+        result = self._run_cli(
+            "s1\tACGT\ttrue\tIGH\tIGHV1\tIGHJ4\tTGTGCG\n"
+            "s1\tACGT\ttrue\tIGH\tIGHV1\tIGHJ4\tTGTGCG\n"
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(result.stdout.startswith("FAIL:"))
+
 
 
 if __name__ == "__main__":
