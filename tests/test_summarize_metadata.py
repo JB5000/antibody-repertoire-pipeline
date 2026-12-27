@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -33,6 +34,32 @@ class SummarizeMetadataTests(unittest.TestCase):
             path.write_text(HEADER, encoding="utf-8")
             with self.assertRaises(ValueError):
                 summarize(path)
+
+
+class SummarizeMetadataCliTests(unittest.TestCase):
+    def _run_cli(self, body: str) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "meta.tsv"
+            path.write_text(HEADER + body, encoding="utf-8")
+            return subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "summarize_metadata.py"), str(path)],
+                capture_output=True,
+                text=True,
+            )
+
+    def test_cli_prints_unique_counts(self) -> None:
+        result = self._run_cli("S1\tP1\tSA1\tR1\nS1\tP1\tSA2\tR2\n")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(
+            result.stdout.splitlines(),
+            ["rows: 2", "subjects: 1", "samples: 2", "runs: 2"],
+        )
+
+    def test_cli_empty_table_fails(self) -> None:
+        result = self._run_cli("")
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(result.stdout.startswith("FAIL:"))
+
 
 
 if __name__ == "__main__":
