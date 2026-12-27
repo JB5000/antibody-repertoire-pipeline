@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -51,6 +52,36 @@ class CheckLineagesTests(unittest.TestCase):
             self.assertTrue(any("depth is not an integer" in p for p in problems))
             self.assertTrue(any("germline_distance is negative" in p for p in problems))
             self.assertTrue(any("duplicate node" in p for p in problems))
+
+
+class CheckLineagesCliTests(unittest.TestCase):
+    def _run_cli(self, body: str) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, body)
+            return subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "check_lineages.py"), str(path)],
+                capture_output=True, text=True,
+            )
+
+    def test_cli_success_exact_message(self) -> None:
+        result = self._run_cli("FAM1\troot\t\t0\t0.0\nFAM1\tchild\troot\t1\t0.02\n")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(result.stdout.strip(), "OK: lineage table satisfies the LINEAGES.md format.")
+
+    def test_cli_orphan_parent_fails(self) -> None:
+        result = self._run_cli("FAM1\troot\t\t0\t0.0\nFAM1\tchild\tghost\t1\t0.02\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(result.stdout.startswith("FAIL:"))
+
+    def test_cli_missing_file_fails(self) -> None:
+        missing = ROOT / "scripts" / "does_not_exist_lineages.tsv"
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "check_lineages.py"), str(missing)],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(result.stdout.startswith("FAIL: input file not found:"))
+
 
 
 if __name__ == "__main__":
