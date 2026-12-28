@@ -99,5 +99,20 @@ class MetadataToleranceTests(unittest.TestCase):
             self.assertEqual(warnings, [])
 
 
+class EmptySampleTests(unittest.TestCase):
+    def test_two_empty_sample_ids_are_empty_and_duplicate(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, "meta.tsv", CORE + "S1\tP1\t\tR1\nS1\tP1\t\tR2\n")
+            problems, _ = check(path, strict=False)
+            self.assertEqual(sum(1 for p in problems if "empty sample_id" in p), 2)
+            self.assertTrue(any("duplicate sample_id" in p for p in problems))
+
+    def test_header_only_table_has_no_data_rows(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, "meta.tsv", CORE)
+            problems, _ = check(path, strict=False)
+            self.assertEqual(problems, ["metadata table has no data rows"])
+
+
 if __name__ == "__main__":
     unittest.main()
