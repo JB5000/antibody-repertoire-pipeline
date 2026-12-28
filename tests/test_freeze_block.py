@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -28,6 +29,33 @@ class FreezeBlockTests(unittest.TestCase):
             path.write_text(CORE + "S1\tP1\tSA1\tR1\nS1\tP1\tSA1\tR2\n", encoding="utf-8")
             with self.assertRaises(ValueError):
                 freeze_block(path)
+
+
+class FreezeBlockCliTests(unittest.TestCase):
+    def _run_cli(self, text: str) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "meta.tsv"
+            path.write_text(text, encoding="utf-8")
+            return subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "freeze_block.py"), str(path)],
+                capture_output=True, text=True,
+            )
+
+    def test_cli_prints_counts_and_warnings(self) -> None:
+        result = self._run_cli(CORE + "S1\tP1\tSA1\tR1\n")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertIn("- checker: PASS (4 warnings)", result.stdout)
+        self.assertIn("- warning: MiAIRR set column absent: diagnosis", result.stdout)
+
+    def test_cli_missing_file_fails(self) -> None:
+        missing = ROOT / "scripts" / "does_not_exist_meta.tsv"
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "freeze_block.py"), str(missing)],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(result.stdout.startswith("FAIL:"))
+
 
 
 if __name__ == "__main__":
