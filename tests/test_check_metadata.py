@@ -75,5 +75,29 @@ class CheckMetadataCliTests(unittest.TestCase):
 
 
 
+class MetadataToleranceTests(unittest.TestCase):
+    def test_whitespace_sample_id_duplicates_after_stripping(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, "meta.tsv", CORE + "S1\tP1\t SA1 \tR1\nS1\tP1\tSA1\tR2\n")
+            problems, _ = check(path, strict=False)
+            self.assertTrue(any("duplicate sample_id SA1" in p for p in problems))
+
+    def test_crlf_line_endings_pass(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "meta.tsv"
+            path.write_bytes(b"study_id\tsubject_id\tsample_id\trun_id\r\nS1\tP1\tSA1\tR1\r\n")
+            problems, warnings = check(path, strict=False)
+            self.assertEqual(problems, [])
+            self.assertEqual(len(warnings), 4)
+
+    def test_extra_columns_are_tolerated(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            header = FULL.rstrip("\n") + "\tnote\n"
+            path = write(tmp, "meta.tsv", header + "S1\tP1\tSA1\tR1\thealthy\tblood\tILLUMINA\tpipeline v1\tfirst\n")
+            problems, warnings = check(path, strict=True)
+            self.assertEqual(problems, [])
+            self.assertEqual(warnings, [])
+
+
 if __name__ == "__main__":
     unittest.main()
