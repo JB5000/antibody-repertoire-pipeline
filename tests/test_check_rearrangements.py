@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -42,6 +43,30 @@ class CheckRearrangementsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = write(tmp, "seq1\tACGT\tmaybe\tIGH\tIGHV1\tIGHJ4\tTGTGCG\n")
             self.assertTrue(any("not a boolean flag" in p for p in check(path)))
+
+
+class CheckRearrangementsCliTests(unittest.TestCase):
+    def _run_cli(self, body: str) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, body)
+            return subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "check_rearrangements.py"), str(path)],
+                capture_output=True, text=True,
+            )
+
+    def test_cli_success_exact_message(self) -> None:
+        result = self._run_cli("seq1\tACGTACGT\ttrue\tIGH\tIGHV1\tIGHJ4\tTGTGCG\n")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(result.stdout.strip(), "OK: rearrangement table satisfies the AIRR core fields.")
+
+    def test_cli_duplicate_id_fails(self) -> None:
+        result = self._run_cli(
+            "seq1\tACGTACGT\ttrue\tIGH\tIGHV1\tIGHJ4\tTGTGCG\n"
+            "seq1\tTTTTGGGG\tfalse\t\t\t\tTGTGCG\n"
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("duplicate sequence_id", result.stdout)
+
 
 
 if __name__ == "__main__":
