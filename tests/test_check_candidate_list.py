@@ -60,5 +60,31 @@ class CheckCandidateListCliTests(unittest.TestCase):
 
 
 
+class CandidateSizeEdgeTests(unittest.TestCase):
+    HEADER = "candidate\tsize\thypermutation\tlineage\tcriteria_met\tuncertainty\tunassigned_share\n"
+
+    def _write(self, directory: str, size: str) -> Path:
+        path = Path(directory) / "candidates.tsv"
+        path.write_text(
+            self.HEADER + f"CAND1\t{size}\thigh\tlin1\tcriteria stated\tuncertainty stated\t0.2\n",
+            encoding="utf-8",
+        )
+        return path
+
+    def test_zero_size_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            problems = check(self._write(tmp, "0"))
+            self.assertTrue(any("size must be >= 1, got 0" in p for p in problems))
+
+    def test_signed_size_is_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(check(self._write(tmp, "+3")), [])
+
+    def test_decimal_size_is_not_an_integer(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            problems = check(self._write(tmp, "2.5"))
+            self.assertTrue(any("size is not an integer: '2.5'" in p for p in problems))
+
+
 if __name__ == "__main__":
     unittest.main()
