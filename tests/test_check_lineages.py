@@ -84,5 +84,25 @@ class CheckLineagesCliTests(unittest.TestCase):
 
 
 
+class LineageParentScopeTests(unittest.TestCase):
+    HEADER = "candidate\tnode_id\tparent_id\tdepth\tgermline_distance\n"
+
+    def _write(self, directory: str, body: str) -> Path:
+        path = Path(directory) / "lineages.tsv"
+        path.write_text(self.HEADER + body, encoding="utf-8")
+        return path
+
+    def test_root_parent_is_not_checked(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "C1\tn1\tghost\t0\t0.1\n")
+            self.assertEqual(check(path), [])
+
+    def test_parent_in_another_candidate_does_not_count(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "C1\tn1\t\t0\t0.1\nC2\tn2\tn1\t1\t0.2\n")
+            problems = check(path)
+            self.assertTrue(any("not in candidate 'C2'" in p for p in problems))
+
+
 if __name__ == "__main__":
     unittest.main()
