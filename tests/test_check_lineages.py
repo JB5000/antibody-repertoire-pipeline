@@ -104,5 +104,29 @@ class LineageParentScopeTests(unittest.TestCase):
             self.assertTrue(any("not in candidate 'C2'" in p for p in problems))
 
 
+class LineageDepthEdgeTests(unittest.TestCase):
+    HEADER = "candidate\tnode_id\tparent_id\tdepth\tgermline_distance\n"
+
+    def _write(self, directory: str, body: str) -> Path:
+        path = Path(directory) / "lineages.tsv"
+        path.write_text(self.HEADER + body, encoding="utf-8")
+        return path
+
+    def test_negative_depth_is_a_single_problem(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "C1\tn1\t\t-1\t0.1\n")
+            self.assertEqual(check(path), ["row 2: depth is negative: -1"])
+
+    def test_non_integer_depth_is_a_single_problem(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "C1\tn1\t\tx\t0.1\n")
+            self.assertEqual(check(path), ["row 2: depth is not an integer: 'x'"])
+
+    def test_self_parent_passes_the_parent_check(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "C1\tn1\tn1\t1\t0.1\n")
+            self.assertEqual(check(path), [])
+
+
 if __name__ == "__main__":
     unittest.main()
