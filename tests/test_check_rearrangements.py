@@ -95,5 +95,44 @@ class ProductiveRequirementTests(unittest.TestCase):
             self.assertTrue(any("empty junction" in p for p in problems))
 
 
+class ProductiveFlagSpellingTests(unittest.TestCase):
+    HEADER = "sequence_id\tsequence\tproductive\tlocus\tv_call\tj_call\tjunction\n"
+
+    def _write(self, directory: str, body: str) -> Path:
+        path = Path(directory) / "rearr.tsv"
+        path.write_text(self.HEADER + body, encoding="utf-8")
+        return path
+
+    def test_mixed_case_productive_flags_are_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(
+                tmp,
+                "s1\tACGT\tTrue\tIGH\tIGHV1\tIGHJ4\tTGT\n"
+                "s2\tACGT\tYES\tIGK\tIGKV1\tIGKJ2\tTGT\n",
+            )
+            self.assertEqual(check(path), [])
+
+    def test_numeric_non_boolean_flag_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "s1\tACGT\t2\tIGH\tIGHV1\tIGHJ4\tTGT\n")
+            problems = check(path)
+            self.assertTrue(any("productive '2' is not a boolean flag" in p for p in problems))
+
+    def test_empty_productive_flag_is_one_problem(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "s1\tACGT\t\tIGH\tIGHV1\tIGHJ4\tTGT\n")
+            self.assertEqual(check(path), ["row 2: empty productive"])
+
+    def test_padded_sequence_id_duplicates_after_stripping(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(
+                tmp,
+                "s1\tACGT\ttrue\tIGH\tIGHV1\tIGHJ4\tTGT\n"
+                " s1 \tACGT\ttrue\tIGH\tIGHV1\tIGHJ4\tTGT\n",
+            )
+            problems = check(path)
+            self.assertTrue(any("duplicate sequence_id s1" in p for p in problems))
+
+
 if __name__ == "__main__":
     unittest.main()
