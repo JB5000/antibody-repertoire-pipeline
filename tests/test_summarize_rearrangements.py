@@ -74,5 +74,22 @@ class SummarizeRearrangementsCliTests(unittest.TestCase):
 
 
 
+class SpellingToleranceTests(unittest.TestCase):
+    def test_productive_spellings_and_padded_locus(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(
+                tmp,
+                "s1\tACGT\tTRUE\t IGH \tIGHV1\tIGHJ4\tTGT\n"
+                "s2\tACGT\tYes\tigh\tIGHV1\tIGHJ4\tTGT\n"
+                "s3\tACGT\tt\tIGH\tIGHV1\tIGHJ4\tTGT\n"
+                "s4\tACGT\t1\tIGK\tIGKV1\tIGKJ2\tTGT\n"
+                "s5\tACGT\tfalse\tIGH\tIGHV1\tIGHJ4\tTGT\n",
+            )
+            self.assertEqual(
+                summarize(path),
+                {"total": 5, "productive": 4, "unproductive": 1, "loci": {"IGH": 2, "IGK": 1, "igh": 1}},
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
