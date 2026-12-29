@@ -69,5 +69,31 @@ class CheckRearrangementsCliTests(unittest.TestCase):
 
 
 
+class ProductiveRequirementTests(unittest.TestCase):
+    HEADER = "sequence_id\tsequence\tproductive\tlocus\tv_call\tj_call\tjunction\n"
+
+    def _write(self, directory: str, body: str) -> Path:
+        path = Path(directory) / "rearr.tsv"
+        path.write_text(self.HEADER + body, encoding="utf-8")
+        return path
+
+    def test_unproductive_row_may_leave_locus_and_calls_empty(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "s1\tACGT\tfalse\t\t\t\tTGT\n")
+            self.assertEqual(check(path), [])
+
+    def test_productive_row_with_empty_v_call_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "s1\tACGT\ttrue\tIGH\t\tIGHJ4\tTGT\n")
+            problems = check(path)
+            self.assertTrue(any("productive row with empty v_call" in p for p in problems))
+
+    def test_unproductive_row_still_needs_a_junction(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "s1\tACGT\tfalse\t\t\t\t\n")
+            problems = check(path)
+            self.assertTrue(any("empty junction" in p for p in problems))
+
+
 if __name__ == "__main__":
     unittest.main()
