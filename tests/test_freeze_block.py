@@ -58,5 +58,39 @@ class FreezeBlockCliTests(unittest.TestCase):
 
 
 
+class FreezeWarningBlockTests(unittest.TestCase):
+    CORE = "study_id\tsubject_id\tsample_id\trun_id\n"
+
+    def _write(self, directory: str, body: str) -> Path:
+        path = Path(directory) / "meta.tsv"
+        path.write_text(self.CORE + body, encoding="utf-8")
+        return path
+
+    def test_core_only_metadata_block_carries_the_warnings(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "S1\tP1\tSA1\tR1\nS2\tP2\tSA2\tR2\n")
+            self.assertEqual(
+                freeze_block(path),
+                "## Freeze record (from validated metadata)\n"
+                "\n"
+                "- rows: 2\n"
+                "- subjects: 2\n"
+                "- samples: 2\n"
+                "- runs: 2\n"
+                "- checker: PASS (4 warnings)\n"
+                "- warning: MiAIRR set column absent: diagnosis\n"
+                "- warning: MiAIRR set column absent: tissue\n"
+                "- warning: MiAIRR set column absent: sequencing_platform\n"
+                "- warning: MiAIRR set column absent: data_processing\n",
+            )
+
+    def test_invalid_metadata_refuses_the_block(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "S1\tP1\tSA1\tR1\nS1\tP1\tSA1\tR2\n")
+            with self.assertRaises(ValueError) as ctx:
+                freeze_block(path)
+            self.assertIn("duplicate sample_id", str(ctx.exception))
+
+
 if __name__ == "__main__":
     unittest.main()
