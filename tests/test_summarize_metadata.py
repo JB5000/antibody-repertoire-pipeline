@@ -62,5 +62,21 @@ class SummarizeMetadataCliTests(unittest.TestCase):
 
 
 
+class MetadataDistinctToleranceTests(unittest.TestCase):
+    CORE = "study_id\tsubject_id\tsample_id\trun_id\n"
+
+    def test_padded_ids_count_once(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "meta.tsv"
+            path.write_text(
+                self.CORE + "S1\t P1 \tSA1\tR1\nS1\tP1\tSA2\tR1\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                summarize(path),
+                {"rows": 2, "subjects": 1, "samples": 2, "runs": 1},
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
