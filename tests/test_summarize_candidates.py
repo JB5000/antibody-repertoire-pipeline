@@ -61,5 +61,23 @@ class SummarizeCandidatesCliTests(unittest.TestCase):
 
 
 
+class CandidateSummaryToleranceTests(unittest.TestCase):
+    HEADER = "candidate\tsize\thypermutation\tlineage\tcriteria_met\tuncertainty\tunassigned_share\n"
+
+    def test_padded_size_and_share_are_read_cleanly(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "candidates.tsv"
+            path.write_text(
+                self.HEADER
+                + "C1\t 5 \thigh\tlin1\tcriteria stated\tuncertainty stated\t 0.2 \n"
+                + "C2\t7\thigh\tlin1\tcriteria stated\tuncertainty stated\t0.2\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                summarize(path),
+                {"candidates": 2, "total_size": 12, "unassigned_share": "0.2"},
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
