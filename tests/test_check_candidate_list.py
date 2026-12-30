@@ -86,5 +86,36 @@ class CandidateSizeEdgeTests(unittest.TestCase):
             self.assertTrue(any("size is not an integer: '2.5'" in p for p in problems))
 
 
+class CandidateShareEdgeTests(unittest.TestCase):
+    HEADER = "candidate\tsize\thypermutation\tlineage\tcriteria_met\tuncertainty\tunassigned_share\n"
+
+    def _row(self, candidate: str, share: str) -> str:
+        return f"{candidate}\t10\thigh\tlin1\tcriteria stated\tuncertainty stated\t{share}\n"
+
+    def _write(self, directory: str, body: str) -> Path:
+        path = Path(directory) / "candidates.tsv"
+        path.write_text(self.HEADER + body, encoding="utf-8")
+        return path
+
+    def test_equal_value_different_spelling_differs_as_text(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, self._row("C1", "0.2") + self._row("C2", "0.20"))
+            problems = check(path)
+            self.assertTrue(any("unassigned_share differs between rows" in p for p in problems))
+
+    def test_nan_share_is_outside_the_range(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, self._row("C1", "nan"))
+            problems = check(path)
+            self.assertTrue(any("unassigned_share outside 0-1: nan" in p for p in problems))
+
+    def test_share_bounds_are_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            zero = self._write(tmp, self._row("C1", "0") + self._row("C2", "0"))
+            self.assertEqual(check(zero), [])
+            one = self._write(tmp, self._row("C1", "1"))
+            self.assertEqual(check(one), [])
+
+
 if __name__ == "__main__":
     unittest.main()
