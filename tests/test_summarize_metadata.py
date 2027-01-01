@@ -78,5 +78,29 @@ class MetadataDistinctToleranceTests(unittest.TestCase):
             )
 
 
+class MetadataCliLinesTests(unittest.TestCase):
+    def test_cli_prints_counts_in_fixed_order(self) -> None:
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "meta.tsv"
+            path.write_text(
+                "study_id\tsubject_id\tsample_id\trun_id\n"
+                "S1\tP1\tSA1\tR1\nS2\tP2\tSA2\tR2\n",
+                encoding="utf-8",
+            )
+            script = Path(__file__).resolve().parents[1] / "scripts" / "summarize_metadata.py"
+            result = subprocess.run(
+                [sys.executable, str(script), str(path)],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout)
+            self.assertEqual(
+                result.stdout.splitlines(),
+                ["rows: 2", "subjects: 2", "samples: 2", "runs: 2"],
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
