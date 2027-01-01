@@ -92,5 +92,25 @@ class FreezeWarningBlockTests(unittest.TestCase):
             self.assertIn("duplicate sample_id", str(ctx.exception))
 
 
+class FreezeBlockCliTests(unittest.TestCase):
+    def test_cli_prints_block_with_trailing_newline(self) -> None:
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "meta.tsv"
+            path.write_text(
+                "study_id\tsubject_id\tsample_id\trun_id\nS1\tP1\tSA1\tR1\n",
+                encoding="utf-8",
+            )
+            script = Path(__file__).resolve().parents[1] / "scripts" / "freeze_block.py"
+            result = subprocess.run(
+                [sys.executable, str(script), str(path)],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout)
+            self.assertEqual(result.stdout, freeze_block(path) + "\n")
+
+
 if __name__ == "__main__":
     unittest.main()
